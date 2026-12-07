@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>shut — generate icons</title>
+  <style>
+    body {
+      background: #0d0d0d;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 24px;
+      margin: 0;
+    }
+    h1 { font-size: 14px; letter-spacing: 0.1em; color: #4caf77; }
+    p  { font-size: 12px; color: #555; }
+    #canvases { display: flex; gap: 20px; align-items: flex-end; }
+    canvas { border: 1px solid #1e1e1e; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>shut icon generator</h1>
+  <div id="canvases"></div>
+  <p id="status">Generating and downloading icons…</p>
+
+  <script>
+    const sizes = [16, 48, 128];
+    const wrap  = document.getElementById('canvases');
+    let done    = 0;
+
+    sizes.forEach((size) => {
+      const canvas = document.createElement('canvas');
+      canvas.width  = size;
+      canvas.height = size;
+      canvas.title  = `${size}×${size}`;
+      wrap.appendChild(canvas);
+
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#0d0d0d';
+      ctx.fillRect(0, 0, size, size);
+
+      // Dark-green rounded rect
+      const pad = Math.round(size * 0.08);
+      const r   = Math.round(size * 0.22);
+      ctx.fillStyle = '#1a4a28';
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, r);
+      ctx.fill();
+
+      // Inner lighter green accent line (top)
+      ctx.strokeStyle = '#2d6a3f';
+      ctx.lineWidth   = size * 0.04;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, r);
+      ctx.stroke();
+
+      // "S" glyph
+      ctx.fillStyle    = '#4caf77';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font         = `800 ${Math.round(size * 0.56)}px -apple-system, system-ui, sans-serif`;
+      ctx.fillText('S', size / 2, size / 2 + size * 0.025);
+
+      // Download after a tick (so canvas renders)
+      setTimeout(() => {
+        canvas.toBlob((blob) => {
+          const a    = document.createElement('a');
+          a.href     = URL.createObjectURL(blob);
+          a.download = `icon${size}.png`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          done++;
+          if (done === sizes.length) {
+            document.getElementById('status').textContent =
+              '✓ 3 icons downloaded — move them into the shut/icons/ folder, then load the extension.';
+            document.getElementById('status').style.color = '#4caf77';
+          }
+        }, 'image/png');
+      }, 100 + size);
+    });
+  </script>
+</body>
+</html>

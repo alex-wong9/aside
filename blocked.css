@@ -1,0 +1,254 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #F4EEE3;
+  background-image:
+    linear-gradient(to right, #E8DFD0 1px, transparent 1px),
+    linear-gradient(to bottom, #E8DFD0 1px, transparent 1px);
+  background-size: 20px 20px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 20px;
+}
+
+/* ── Logo label ───────────────────────────────────────── */
+.logo-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.08);
+  transform: rotate(-2deg);
+}
+/* Yellow tape strip */
+.logo-label::before {
+  content: '';
+  position: absolute;
+  top: -11px; left: 34px;
+  transform: rotate(4deg);
+  width: 56px; height: 13px;
+  background: rgba(228,203,72,0.74);
+  border-radius: 2px;
+}
+
+.logo-text {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1A1A14;
+}
+
+/* ── Gopher stage: 340×290 ────────────────────────────── */
+.gopher-stage {
+  position: relative;
+  width: 340px;
+  height: 290px;
+  margin-top: 40px;
+  flex-shrink: 0;
+}
+
+/* ── Speech bubble ────────────────────────────────────── */
+.speech-bubble {
+  position: absolute;
+  top: 0;
+  right: -70px;
+  z-index: 3;
+  background: #FFFFFF;
+  padding: 14px 20px 18px;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.08);
+  font-family: 'Caveat', cursive;
+  font-size: 46px;
+  font-weight: 700;
+  color: #1A1A14;
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  /* Pops in 0.7s after load; backwards = hidden during delay */
+  animation: bubble-pop 0.35s ease-out 0.7s backwards;
+}
+/* Yellow tape on bubble top */
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  top: -7px; left: 50%;
+  transform: translateX(-50%) rotate(2deg);
+  width: 50px; height: 13px;
+  background: rgba(228,203,72,0.74);
+  border-radius: 2px;
+}
+/* Triangle tail at bottom-left pointing toward gopher */
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -15px;
+  left: 18px;
+  width: 0; height: 0;
+  border-top: 17px solid #FFFFFF;
+  border-left: 10px solid transparent;
+  border-right: 14px solid transparent;
+}
+
+@keyframes bubble-pop {
+  from { opacity: 0; transform: rotate(-4deg) scale(0.85); }
+  to   { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+
+/* ── Hole: 340×56, drawn behind the gopher ────────────── */
+.hole-b {
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 340px; height: 56px;
+  border-radius: 50%;
+  background: #3E2A17;
+  box-shadow: 0 5px 0 #8B6239;
+  z-index: 1;
+}
+
+/* ── Burrow window: clips the gopher ─────────────────── */
+.burrow-win {
+  position: absolute;
+  top: 0; left: 0;
+  width: 340px; height: 290px;
+  overflow: hidden;
+  border-radius: 0 0 170px 170px / 0 0 28px 28px;
+  z-index: 2;
+}
+
+/* ── Gopher SVG: 190×209 ──────────────────────────────── */
+.gph-b {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  margin-left: -95px;
+  transform-origin: 50% 100%;
+  animation: gph-pop-b 7s ease-in-out infinite;
+  /* 3px white sticker edge */
+  filter:
+    drop-shadow( 3px  0   0 #fff)
+    drop-shadow(-3px  0   0 #fff)
+    drop-shadow( 0   -3px 0 #fff);
+}
+
+.gph-b .eyes-b {
+  animation: gph-look-b 7s ease-in-out infinite;
+}
+
+@keyframes gph-pop-b {
+  0%   { transform: translateY(100%); }
+  10%  { transform: translateY(0%);   }
+  80%  { transform: translateY(0%);   }
+  100% { transform: translateY(100%); }
+}
+
+@keyframes gph-look-b {
+  0%,10%   { transform: translateX(0);    }
+  25%      { transform: translateX(2px);  }
+  45%      { transform: translateX(-2px); }
+  65%      { transform: translateX(1px);  }
+  80%,100% { transform: translateX(0);    }
+}
+
+/* ── Headline ─────────────────────────────────────────── */
+.headline {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 400;
+  color: #1A1A14;
+  text-align: center;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin-top: 24px;
+}
+.headline em {
+  font-style: italic;
+  color: #1E4D2B;
+}
+
+/* ── Subline ──────────────────────────────────────────── */
+.subline {
+  font-family: 'Caveat', cursive;
+  font-size: 26px;
+  font-weight: 500;
+  color: #6B5A45;
+  text-align: center;
+  transform: rotate(-1.5deg);
+  margin-top: 12px;
+}
+
+/* ── Action buttons: side-by-side row ────────────────── */
+.actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 34px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 2px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.btn-save {
+  background: #1E4D2B;
+  color: #F4EEE3;
+  transform: rotate(-1deg);
+  box-shadow: 3px 4px 0 #CFE0B4;
+}
+.btn-save:hover  { opacity: 0.88; }
+.btn-save:active { transform: rotate(-1deg) scale(0.97); }
+
+.btn-allow {
+  background: #FFFFFF;
+  color: #1F2A1F;
+  border: 1.5px solid #1F2A1F;
+  transform: rotate(1deg);
+  box-shadow: 3px 4px 0 rgba(31,42,31,.14);
+}
+.btn-allow:hover  { background: #F5F0E8; }
+.btn-allow:active { transform: rotate(1deg) scale(0.97); }
+
+/* ── Feedback ─────────────────────────────────────────── */
+.feedback {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: #1E4D2B;
+  font-weight: 600;
+  min-height: 20px;
+  text-align: center;
+  margin-top: 16px;
+}
+
+/* ── Reduced motion: keep everything visible ──────────── */
+@media (prefers-reduced-motion: reduce) {
+  .speech-bubble { animation: none; }
+  .gph-b         { animation: none; transform: translateY(0%); }
+  .gph-b .eyes-b { animation: none; }
+}

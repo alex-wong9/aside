@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>aside</title>
+  <!--
+    Apply saved theme before CSS loads so there's no flash.
+    localStorage is scoped to this extension.
+  -->
+  <script>
+    if (localStorage.getItem('asideTheme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ Header ══════════════════════════════════════════════════ -->
+  <header class="header">
+
+    <div class="logo-card">
+    <div class="logo-row" id="logo-row">
+      <svg class="shut-mark" width="30" height="34" viewBox="0 0 60 68" aria-hidden="true">
+        <g transform="translate(30,64)">
+          <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                fill="#1a4820" transform="rotate(-20)"/>
+          <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                fill="#4a8c38" transform="rotate(-2)"/>
+          <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                fill="#8cc058" transform="rotate(16)"/>
+        </g>
+      </svg>
+      <span class="logo-text">aside</span>
+    </div>
+    </div>
+
+    <div class="header-controls">
+      <button id="theme-btn" class="theme-btn" title="Switch to dark mode">☀︎</button>
+    </div>
+
+  </header>
+
+  <!-- ══ Tab bar ═════════════════════════════════════════════════ -->
+  <nav class="tab-bar">
+    <button class="tab active" data-tab="block">Block</button>
+    <button class="tab"        data-tab="timer">Timer</button>
+    <button class="tab"        data-tab="about">About</button>
+    <span class="burrow" aria-hidden="true">
+      <span class="hole"></span>
+      <span class="burrow-window">
+        <svg class="gph" width="34" height="37" viewBox="0 0 40 44">
+          <g stroke="#7A2E0E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <circle cx="9.5" cy="9.5" r="4" fill="#EE8C1F"/>
+            <circle cx="30.5" cy="9.5" r="4" fill="#EE8C1F"/>
+            <path d="M20 4C30 4 35 11 35 20V45H5V20C5 11 10 4 20 4Z" fill="#EE8C1F"/>
+          </g>
+          <path d="M11 45V33C11 28 15 25 20 25S29 28 29 33V45Z" fill="#FFB84D"/>
+          <g class="eyes">
+            <ellipse cx="14" cy="15" rx="1.9" ry="2.3" fill="#7A2E0E"/>
+            <ellipse cx="26" cy="15" rx="1.9" ry="2.3" fill="#7A2E0E"/>
+          </g>
+          <ellipse cx="20" cy="18" rx="1.9" ry="1.3" fill="#7A2E0E"/>
+          <path d="M15.5 19.6Q17.6 22 20 20Q22.4 22 24.5 19.6" stroke="#7A2E0E" stroke-width="1.5"
+                fill="none" stroke-linecap="round"/>
+          <rect x="18.3" y="20.4" width="3.4" height="3.2" rx=".6" fill="#fff"
+                stroke="#7A2E0E" stroke-width="1.1"/>
+          <path d="M20 20.6v2.8" stroke="#7A2E0E" stroke-width=".9"/>
+          <path d="M11.5 31.5c.3-2.6 3.6-3.2 4.6-.6M23.9 30.9c1-2.6 4.3-2 4.6.6" stroke="#7A2E0E"
+                stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      </span>
+    </span>
+  </nav>
+
+  <!-- ══ BLOCK panel ═════════════════════════════════════════════ -->
+  <section class="panel" id="panel-block">
+
+    <div class="panel-inner">
+
+      <!-- Page heading -->
+      <div class="page-heading">
+        <span class="heading-main">Blocked <em>sites</em></span>
+        <span class="heading-sub">the no-go board ↓</span>
+      </div>
+
+      <!-- Add area -->
+      <div class="add-area">
+        <div class="input-row">
+          <input
+            type="text"
+            id="url-input"
+            placeholder="add a domain…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="add-btn">Add +</button>
+        </div>
+        <button id="clipboard-btn" class="clipboard-btn">or paste a link</button>
+      </div>
+
+      <!-- Site list -->
+      <div class="site-grid" id="site-list"></div>
+
+      <!-- Schedule -->
+      <div class="schedule-wrap">
+        <div class="row-between">
+          <div>
+            <div class="schedule-title">Schedule</div>
+            <div class="schedule-sub">pick your blocking hours</div>
+          </div>
+          <label class="toggle sm">
+            <input type="checkbox" id="schedule-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="schedule-times" id="schedule-times">
+          <div class="time-row">
+            <span class="time-label">From</span>
+            <input type="time" id="schedule-start" value="09:00" />
+          </div>
+          <div class="time-row">
+            <span class="time-label">To</span>
+            <input type="time" id="schedule-end" value="17:00" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ TIMER panel ═════════════════════════════════════════════ -->
+  <section class="panel hidden" id="panel-timer">
+    <div class="panel-inner">
+
+      <!-- Title -->
+      <div class="page-heading">
+        <span class="heading-main">Focus <em>timer</em></span>
+        <span class="heading-sub timer-note">one thing at a time</span>
+      </div>
+
+      <!-- Clock -->
+      <div class="timer-clock" id="timer-clock" role="timer" aria-live="off">
+        <div class="dg b sm" id="d-min-hundreds" style="display:none">0</div>
+        <div class="dg" id="d-min-tens">2</div>
+        <div class="dg b" id="d-min-ones">5</div>
+        <div class="timer-colon">
+          <span class="colon-dot"></span>
+          <span class="colon-dot"></span>
+        </div>
+        <div class="dg" id="d-sec-tens">0</div>
+        <div class="dg b torn" id="d-sec-ones">0</div>
+      </div>
+
+      <!-- Status stamp -->
+      <div class="timer-stamp" id="timer-stamp">READY</div>
+
+      <!-- Presets — 6 tickets -->
+      <div class="timer-presets">
+        <button class="pre t0" data-min="5" aria-label="5 minutes">
+          <span class="pre-num">5</span><span class="pre-unit">min</span>
+        </button>
+        <button class="pre t1 sel" data-min="25" aria-label="25 minutes" aria-pressed="true">
+          <span class="pre-num">25</span><span class="pre-unit">min</span>
+        </button>
+        <button class="pre t0" data-min="45" aria-label="45 minutes">
+          <span class="pre-num">45</span><span class="pre-unit">min</span>
+        </button>
+        <button class="pre t1" data-min="60" aria-label="60 minutes">
+          <span class="pre-num">60</span><span class="pre-unit">min</span>
+        </button>
+        <button class="pre t0" data-min="90" aria-label="90 minutes">
+          <span class="pre-num">90</span><span class="pre-unit">min</span>
+        </button>
+        <button class="pre t1" data-min="120" aria-label="120 minutes">
+          <span class="pre-num">120</span><span class="pre-unit">min</span>
+        </button>
+      </div>
+
+      <!-- Slider strip -->
+      <div class="slider-strip">
+        <label class="slider-custom-label" for="timer-slider">custom</label>
+        <input type="range" id="timer-slider" min="5" max="120" step="5" value="25" />
+        <span class="slider-val" id="slider-val">25 min</span>
+      </div>
+
+      <!-- Actions -->
+      <div class="timer-actions">
+        <button class="timer-btn" id="timer-btn">Start session</button>
+        <button class="timer-reset-btn" id="timer-reset-btn" aria-label="Reset timer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+            <polyline points="3 4 3 9 8 9"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Saved links after timer ends -->
+      <div class="saved-links-panel hidden" id="saved-links-panel">
+        <div class="saved-links-heading" id="saved-links-heading"></div>
+        <div class="saved-links-list" id="saved-links-list"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ ABOUT panel ═════════════════════════════════════════════ -->
+  <section class="panel hidden" id="panel-about">
+    <div class="panel-inner">
+
+      <!-- Title -->
+      <div class="page-heading">
+        <span class="heading-main">Quick <em>guide</em></span>
+        <span class="heading-sub about-note">pinned for later</span>
+      </div>
+
+      <!-- Guide board -->
+      <div class="about-grid">
+
+        <!-- Note 1: ADD A SITE — sage, yellow tape, badge top-right -->
+        <div class="note note-1">
+          <div class="num">1</div>
+          <h2 class="nt">ADD A SITE</h2>
+          <p class="nb">Enter a domain or paste a link.</p>
+        </div>
+
+        <!-- Note 2: PAUSE BLOCKING — white, red pushpin, badge top-right -->
+        <div class="note note-2">
+          <div class="num">2</div>
+          <h2 class="nt">PAUSE BLOCKING</h2>
+          <p class="nb">Use the switch beside a site.</p>
+        </div>
+
+        <!-- Note 3: SCHEDULE — butter, torn bottom, inline number -->
+        <div class="note note-3">
+          <h2 class="nt">SCHEDULE<span class="nt-serif"> · 3</span></h2>
+          <p class="nb">Choose your blocking hours.</p>
+        </div>
+
+        <!-- Note 4: FOCUS TIMER — blush, sage tape, badge top-LEFT -->
+        <div class="note note-4">
+          <div class="num num-left">4</div>
+          <h2 class="nt">FOCUS TIMER</h2>
+          <p class="nb">A chime marks the end.</p>
+        </div>
+
+      </div>
+
+      <!-- Credit row -->
+      <div class="about-credit-section">
+        <div class="about-polaroid">
+          <div class="polaroid-photo">
+            <svg width="46" height="40" viewBox="0 0 60 68" aria-hidden="true">
+              <g transform="translate(30,64)">
+                <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                      fill="#1a4820" transform="rotate(-20)"/>
+                <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                      fill="#9CC46B" transform="rotate(-2)"/>
+                <path d="M0,0 C-11,-8 -15,-24 -9,-40 C-4,-50 4,-50 9,-40 C15,-24 11,-8 0,0Z"
+                      fill="#CFE0B4" transform="rotate(16)"/>
+              </g>
+            </svg>
+          </div>
+          <div class="polaroid-caption">v2.0</div>
+        </div>
+        <div class="about-credit-text">
+          <p class="credit-made">made with focus by</p>
+          <a id="github-link" href="https://github.com/alex-wong9" class="credit-name"
+             target="_blank" rel="noopener">Alex Wong ↗</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
