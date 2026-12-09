@@ -11,7 +11,8 @@
     "notifications",
     "tabs",
     "webNavigation",
-    "browsingData"
+    "browsingData",
+    "favicon"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -29,7 +30,13 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["blocked.html", "blocked.css", "blocked.js"],
+      "resources": [
+        "blocked.html", "blocked.css", "blocked.js",
+        "wrapped.html", "wrapped.css", "wrapped.js", "save.js",
+        "html-to-image.js", "fonts.css",
+        "fonts/caveat.woff2", "fonts/dmsans.woff2",
+        "fonts/dmserif.woff2", "fonts/dmserif-italic.woff2"
+      ],
       "matches": ["<all_urls>"]
     }
   ]

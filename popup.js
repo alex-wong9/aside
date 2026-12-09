@@ -21,7 +21,54 @@ function escHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// ── Site icon badge: 2-letter abbreviation ───────────────────
+function faviconUrl(pageUrl, size = 32) {
+  const u = new URL(chrome.runtime.getURL('/_favicon/'));
+  u.searchParams.set('pageUrl', pageUrl);
+  u.searchParams.set('size', String(size));
+  return u.toString();
+}
+
+// Return the URL of an open tab whose hostname matches domain (exact first, then subdomain).
+// Skips chrome:// and chrome-extension:// tabs.
+function findTabUrlSync(tabs, domain) {
+  const clean = t => {
+    if (!t.url || t.url.startsWith('chrome')) return null;
+    try { return new URL(t.url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
+  };
+  const exact = tabs.find(t => clean(t) === domain);
+  if (exact) return exact.url;
+  // subdomain match: domain=google.com matches docs.google.com
+  const sub = tabs.find(t => { const h = clean(t); return h && h.endsWith('.' + domain); });
+  return sub?.url || null;
+}
+
+// Resolve the best page URL to use for Chrome's favicon cache.
+// Priority: (1) open tab for domain, (2) full URL the user typed/pasted, (3) bare https://domain.
+async function resolvePageUrl(raw, domain) {
+  const tabs = await chrome.tabs.query({}).catch(() => []);
+  const tabUrl = findTabUrlSync(tabs, domain);
+  if (tabUrl) return tabUrl;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    try { return new URL(trimmed).href; } catch {}
+  }
+  return 'https://' + domain;
+}
+
+// Back-fill pageUrl for cards saved before this feature.
+// Runs once on popup open; re-renders if anything changes.
+async function enrichFaviconUrls() {
+  const needsUpdate = state.sites.filter(s => !s.pageUrl);
+  if (needsUpdate.length === 0) return;
+  const tabs = await chrome.tabs.query({}).catch(() => []);
+  for (const site of needsUpdate) {
+    site.pageUrl = findTabUrlSync(tabs, site.domain) || 'https://' + site.domain;
+  }
+  await chrome.storage.sync.set({ sites: state.sites });
+  render();
+}
+
+// ── Site icon badge: 2-letter abbreviation (used as fav fallback) ─
 const SITE_ABBR = {
   'linkedin.com': 'in', 'instagram.com': 'ig', 'youtube.com': 'yt',
   'reddit.com': 'r/', 'facebook.com': 'fb', 'twitter.com': 'x',
@@ -85,7 +132,10 @@ function render() {
     listEl.innerHTML = state.sites.map((s, idx) => `
       <div class="site-card ${cardColor(idx)} ${s.enabled ? 'on' : 'off'}" data-id="${s.id}">
         <div class="site-card-top">
-          <div class="site-icon-badge">${escHtml(siteAbbr(s.domain))}</div>
+          <span class="fav">
+            <img src="${faviconUrl(s.pageUrl || 'https://' + s.domain, 32)}" alt="" width="18" height="18">
+            <span class="fav-initial" style="display:none">${escHtml(siteAbbr(s.domain))}</span>
+          </span>
           <span class="site-domain-name">${escHtml(s.domain)}</span>
         </div>
         <div class="site-card-bottom">
@@ -112,6 +162,13 @@ function render() {
         saveState(); render();
       })
     );
+
+    listEl.querySelectorAll('.fav img').forEach(img =>
+      img.addEventListener('error', function() {
+        this.style.display = 'none';
+        if (this.nextElementSibling) this.nextElementSibling.style.display = '';
+      })
+    );
   }
 
   document.getElementById('schedule-toggle').checked = state.schedule.enabled;
@@ -122,7 +179,7 @@ function render() {
 
 // ═══ Add site ═════════════════════════════════════════════════════════════
 
-function addSite(raw) {
+async function addSite(raw) {
   const domain = extractDomain(raw);
   if (!domain) return;
 
@@ -134,9 +191,51 @@ function addSite(raw) {
     return;
   }
 
-  state.sites.push({ id: uid(), domain, enabled: true });
+  // Capture page URL before the blocking redirect fires for any open tab
+  const pageUrl = await resolvePageUrl(raw, domain);
+  state.sites.push({ id: uid(), domain, enabled: true, pageUrl });
   saveState(); render();
   document.getElementById('url-input').value = '';
+}
+
+// ═══ Wrapped ticket ═══════════════════════════════════════════════════════
+
+function _lastWeekMondayStr(now) {
+  const d = new Date(now); d.setHours(0,0,0,0);
+  const dow = d.getDay();
+  d.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1) - 7);
+  return d.toISOString().slice(0,10);
+}
+function _lastMonthKey(now) {
+  return new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0,7);
+}
+
+async function checkWrapped() {
+  const now = new Date();
+  const { wrappedViewed = {} } = await chrome.storage.local.get('wrappedViewed');
+
+  const weekKey  = _lastWeekMondayStr(now);
+  const monthKey = _lastMonthKey(now);
+  const dow = now.getDay(); // 0=Sun
+
+  let period = null;
+  // Month always available (last calendar month has ended); week only from Monday
+  if (wrappedViewed.month !== monthKey) {
+    period = 'month';
+  } else if (dow >= 1 && wrappedViewed.week !== weekKey) {
+    period = 'week';
+  }
+  if (!period) return;
+
+  const label = period === 'week' ? 'your week is dug up!' : 'your month is dug up!';
+  const ticket = document.createElement('div');
+  ticket.className = 'wrapped-ticket';
+  ticket.innerHTML = `<span class="wt-label">${label}</span><span class="wt-link">see your wrapped →</span>`;
+  ticket.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL(`wrapped.html?period=${period}`) });
+  });
+  const listEl = document.getElementById('site-list');
+  listEl.parentNode.insertBefore(ticket, listEl);
 }
 
 // ═══ Tab switching ════════════════════════════════════════════════════════
@@ -239,6 +338,22 @@ function renderTimerUI(running, left, mins) {
   }
 }
 
+// ── Record a focus session (partial or complete) ──────────────
+async function recordSession(completed) {
+  const { timerStartedAt } = await chrome.storage.local.get('timerStartedAt');
+  if (!timerStartedAt) return;
+  const minutes = Math.max(1, Math.round((Date.now() - timerStartedAt) / 60000));
+  const today   = new Date().toISOString().slice(0, 10);
+  const cutoff  = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 10);
+  const { history = {} } = await chrome.storage.local.get('history');
+  if (!history[today]) history[today] = { attempts: {}, sessions: [] };
+  if (!history[today].sessions) history[today].sessions = [];
+  history[today].sessions.push({ start: timerStartedAt, minutes, completed });
+  for (const k of Object.keys(history)) { if (k < cutoff) delete history[k]; }
+  await chrome.storage.local.set({ history });
+  await chrome.storage.local.remove('timerStartedAt');
+}
+
 // ── Start countdown interval ──────────────────────────────────
 async function startTimerCountdown() {
   if (timerInterval) clearInterval(timerInterval);
@@ -286,12 +401,28 @@ async function showSavedLinksAfterTimer() {
     return `<div class="saved-link-row">
       <span class="saved-link-url" title="${escHtml(link.url)}">${escHtml(display)}</span>
       <button class="saved-link-open" data-url="${escHtml(link.url)}" data-idx="${idx}">Open</button>
+      <button class="saved-link-remove" data-idx="${idx}" aria-label="Remove">×</button>
     </div>`;
   }).join('');
 
   list.querySelectorAll('.saved-link-open').forEach(btn => {
     btn.addEventListener('click', e => {
       chrome.tabs.create({ url: e.currentTarget.dataset.url });
+    });
+  });
+
+  list.querySelectorAll('.saved-link-remove').forEach(btn => {
+    btn.addEventListener('click', async e => {
+      const idx = Number(e.currentTarget.dataset.idx);
+      const { savedLinks: current = [] } = await chrome.storage.local.get('savedLinks');
+      current.splice(idx, 1);
+      if (current.length === 0) {
+        await chrome.storage.local.remove('savedLinks');
+        panel.classList.add('hidden');
+      } else {
+        await chrome.storage.local.set({ savedLinks: current });
+        await showSavedLinksAfterTimer();
+      }
     });
   });
 }
@@ -301,6 +432,8 @@ async function showSavedLinksAfterTimer() {
 document.addEventListener('DOMContentLoaded', async () => {
   await loadState();
   render();
+  enrichFaviconUrls(); // back-fill pageUrl for pre-existing cards; re-renders when done
+  checkWrapped();
   applyTheme();
 
   // ── Theme toggle ──────────────────────────────────────────
@@ -349,6 +482,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── About — GitHub link (target="_blank" handles new tab) ────
   // No JS override needed; anchor has href + target="_blank" rel="noopener"
+
+  // ── About — see your wrapped ──────────────────────────────
+  document.getElementById('about-wrapped-btn').addEventListener('click', async () => {
+    // Determine which period to show (month first if available)
+    const now = new Date();
+    const { wrappedViewed = {} } = await chrome.storage.local.get('wrappedViewed');
+    const monthKey = _lastMonthKey(now);
+    const weekKey  = _lastWeekMondayStr(now);
+    const dow = now.getDay();
+    let period = 'week';
+    if (wrappedViewed.month !== monthKey) period = 'month';
+    else if (dow >= 1 && wrappedViewed.week !== weekKey) period = 'week';
+    chrome.tabs.create({ url: chrome.runtime.getURL(`wrapped.html?period=${period}`) });
+  });
 
   // ── Timer presets (6 tickets) ─────────────────────────────
   document.querySelectorAll('.pre').forEach(btn =>
@@ -404,10 +551,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const { timerEnd } = await chrome.storage.local.get('timerEnd');
 
     if (timerEnd) {
-      // Running → pause
+      // Running → pause (record partial session)
       clearInterval(timerInterval); timerInterval = null;
       const remaining = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
       timerLeft = remaining;
+      await recordSession(false);
       await chrome.storage.local.remove(['timerEnd']);
       await chrome.alarms.clear('aside-timer');
       await chrome.storage.local.set({ timerPausedLeft: remaining });
@@ -418,7 +566,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('saved-links-panel').classList.add('hidden');
       if (timerLeft <= 0) timerLeft = timerMins * 60;
       const endTime = Date.now() + timerLeft * 1000;
-      await chrome.storage.local.set({ timerEnd: endTime });
+      // Store start time for session tracking; only set on fresh start (not resume after pause)
+      const { timerStartedAt: existing } = await chrome.storage.local.get('timerStartedAt');
+      if (!existing) {
+        await chrome.storage.local.set({ timerEnd: endTime, timerStartedAt: Date.now() });
+      } else {
+        await chrome.storage.local.set({ timerEnd: endTime });
+      }
       await chrome.storage.local.remove(['timerPausedLeft']);
       chrome.alarms.create('aside-timer', { when: endTime });
       renderTimerUI(true, timerLeft, timerMins);
@@ -429,7 +583,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ── Timer reset ───────────────────────────────────────────
   document.getElementById('timer-reset-btn').addEventListener('click', async () => {
     clearInterval(timerInterval); timerInterval = null;
-    await chrome.storage.local.remove(['timerEnd', 'timerPausedLeft']);
+    // Record partial session if timer was running
+    const { timerEnd: te } = await chrome.storage.local.get('timerEnd');
+    if (te && te > Date.now()) await recordSession(false);
+    await chrome.storage.local.remove(['timerEnd', 'timerPausedLeft', 'timerStartedAt']);
     await chrome.alarms.clear('aside-timer');
     resetTimerUI();
     document.getElementById('saved-links-panel').classList.add('hidden');

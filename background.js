@@ -54,6 +54,25 @@ async function isBlocked(url) {
   );
 }
 
+// ── Streak helper (used for wrapped stats) ─────────────────────────────────
+
+function _computeStreak(history, fromDate) {
+  let streak = 0;
+  const d = new Date(fromDate + 'T00:00:00');
+  while (true) {
+    const key = d.toISOString().slice(0, 10);
+    const day = history[key];
+    const active = day && (
+      Object.values(day.attempts || {}).some(n => n > 0) ||
+      (day.sessions || []).length > 0
+    );
+    if (!active) break;
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
 // ── Lifecycle ──────────────────────────────────────────────────────────────
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -156,7 +175,25 @@ async function checkTimerExpiry() {
 }
 
 async function handleTimerDone() {
-  await chrome.storage.local.remove(['timerEnd']);
+  // Record completed focus session for wrapped stats
+  const { timerStartedAt } = await chrome.storage.local.get('timerStartedAt');
+  if (timerStartedAt) {
+    const minutes  = Math.max(1, Math.round((Date.now() - timerStartedAt) / 60000));
+    const today    = new Date().toISOString().slice(0, 10);
+    const cutoff   = new Date(Date.now() - 62 * 86400000).toISOString().slice(0, 10);
+    const { history = {}, bestStreak = 0 } = await chrome.storage.local.get(['history', 'bestStreak']);
+    if (!history[today]) history[today] = { attempts: {}, sessions: [] };
+    if (!history[today].sessions) history[today].sessions = [];
+    history[today].sessions.push({ start: timerStartedAt, minutes, completed: true });
+    for (const k of Object.keys(history)) { if (k < cutoff) delete history[k]; }
+    const streak = _computeStreak(history, today);
+    await chrome.storage.local.set({
+      history,
+      bestStreak: Math.max(bestStreak, streak),
+    });
+  }
+
+  await chrome.storage.local.remove(['timerEnd', 'timerStartedAt']);
 
   // Count saved links
   const { savedLinks = [] } = await chrome.storage.local.get('savedLinks');

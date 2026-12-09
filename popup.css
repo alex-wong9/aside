@@ -564,27 +564,35 @@ html.dark .site-card.c3 { background: var(--card-cream); }
   gap: 8px;
 }
 
-/* Badge: dark circle, text color = card bg */
-.site-icon-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #1A1A14;
-  color: #FFFFFF;
+/* Favicon chip: square paper sticker */
+.fav {
+  width: 28px;
+  height: 28px;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: #fff;
+  border: 1.5px solid #1F2A1F;
+  border-radius: 0;
+  transform: rotate(-4deg);
+  box-shadow: 1px 2px 0 rgba(31,42,31,.15);
+}
+.fav img {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.fav-initial {
   font-family: 'DM Sans', sans-serif;
   font-size: 12px;
   font-weight: 800;
+  color: #1F2A1F;
+  line-height: 1;
   letter-spacing: -0.02em;
-  flex-shrink: 0;
 }
-html.dark .site-icon-badge { background: rgba(255,255,255,0.15); }
-.site-card.c0 .site-icon-badge { color: #CFE0B4; }
-.site-card.c1 .site-icon-badge { color: #F2C9C0; }
-.site-card.c2 .site-icon-badge { color: #F6E7B0; }
-.site-card.c3 .site-icon-badge { color: #E8E8E8; }
+html.dark .fav { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.28); }
+html.dark .fav-initial { color: rgba(255,255,255,0.80); }
 
 .site-domain-name {
   font-family: 'DM Sans', sans-serif;
@@ -1026,6 +1034,18 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
   flex-shrink: 0;
 }
 .saved-link-open:hover { opacity: 0.85; }
+.saved-link-remove {
+  background: none;
+  border: none;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  flex-shrink: 0;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.saved-link-remove:hover { opacity: 1; }
 
 /* ══ About panel ════════════════════════════════════════════════ */
 
@@ -1240,16 +1260,73 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 }
 .credit-name {
   display: inline-block;
-  margin-top: 2px;
-  padding: 6px 0;
-  font-family: 'DM Serif Display', serif;
-  font-size: 24px;
-  font-weight: 400;
-  color: #1E4D2B;
+  font-family: 'Caveat', cursive;
+  font-size: 18px;
+  font-weight: 700;
+  color: #6B5A45;
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  letter-spacing: -0.01em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   transition: color 0.15s;
 }
 .credit-name:hover { color: #123320; }
+
+/* ── Wrapped ticket (Block screen promo) ────────────────────── */
+.wrapped-ticket {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: 2px;
+  box-shadow: 2px 3px 0 rgba(0,0,0,0.09);
+  padding: 11px 14px;
+  margin-bottom: 10px;
+  transform: rotate(-0.5deg);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.wrapped-ticket::before {
+  content: '';
+  position: absolute;
+  top: -8px; left: 50%;
+  transform: translateX(-50%) rotate(1deg);
+  width: 50px; height: 11px;
+  background: rgba(228,203,72,0.74);
+  border-radius: 2px;
+}
+.wrapped-ticket:hover { opacity: 0.85; }
+.wt-label {
+  font-family: 'Caveat', cursive;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.wt-link {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-dark);
+  white-space: nowrap;
+}
+html.dark .wrapped-ticket { background: rgba(255,255,255,0.08); }
+html.dark .wt-link { color: #8cc058; }
+
+/* ── About wrapped button ───────────────────────────────────── */
+.about-wrapped-row {
+  margin-bottom: 16px;
+}
+.about-wrapped-btn {
+  font-family: 'Caveat', cursive;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green-dark);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.about-wrapped-btn:hover { opacity: 0.75; }
+html.dark .about-wrapped-btn { color: #8cc058; }

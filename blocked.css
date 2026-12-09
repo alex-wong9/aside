@@ -163,6 +163,35 @@ body {
   80%,100% { transform: translateX(0);    }
 }
 
+/* ── Attempt favicon chip ─────────────────────────────── */
+.fav {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1.5px solid #1F2A1F;
+  border-radius: 0;
+  transform: rotate(-4deg);
+  box-shadow: 1px 2px 0 rgba(31,42,31,.15);
+  margin-top: 24px;
+}
+.fav img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.fav-initial {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1F2A1F;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
 /* ── Headline ─────────────────────────────────────────── */
 .headline {
   font-family: 'DM Serif Display', Georgia, serif;
